@@ -9,12 +9,12 @@
     {
       "name": "archx",
       "source": "./archx",
-      "description": "Die Fachwerkzeuge der installierten ArchX-App für Büros in der Schweiz und in Deutschland: Mengen aus Plänen und IFC, Offertvergleich bzw. Angebotsprüfung, GAEB, Kosten, Nachweise, Machbarkeitsstudie und 3D-Modell."
+      "description": "Alle Fachwerkzeuge und Live-Integrationen der installierten ArchX-App für Büros in der Schweiz, Deutschland und Österreich: Mengen aus Plänen und IFC, Offertvergleich/Angebotsprüfung, GAEB, BKP/DIN 276, Nachweise, Machbarkeit, Planprüfung, Baustellenfotos, Aushub, 2D/3D, Live-CAD (Archicad, Revit, Vectorworks, AutoCAD), OCR/PDF, lokale Audio-Transkription, Büro-Konten, Team-Skills und Radar."
     },
     {
       "name": "archx-en",
       "source": "./archx-en",
-      "description": "The professional tools of the installed ArchX app for architectural practices in the United Kingdom and architecture firms in the United States: planning and code checks, feasibility and zoning, areas, costs, tenders and bids, contract and construction administration, site photos, drawing review, floor plans, CAD drawings and 3D models."
+      "description": "Full professional tools and live integrations of the installed ArchX app for architectural practices in the United Kingdom, United States and worldwide: planning and code checks, feasibility and zoning, areas, costs, tenders and bids, contract and construction administration, site photos, excavation, drawing review, floor plans, 2D/3D, live CAD (Archicad, Revit, Vectorworks, AutoCAD), local OCR/PDF, local audio transcription, office accounts, team skills and tender radar."
     }
   ]
 }

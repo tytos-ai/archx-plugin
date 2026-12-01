@@ -6,7 +6,7 @@
       "cwd": ".",
       "env_vars": ["ARCHX_APP", "ARCHX_DATA_DIRECTORY", "ARCHX_NO_LAUNCH"],
       "startup_timeout_sec": 120,
-      "tool_timeout_sec": 900
+      "tool_timeout_sec": 1020
     }
   }
 }

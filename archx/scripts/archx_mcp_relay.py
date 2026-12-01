@@ -87,11 +87,16 @@ def data_directory() -> str:
     fail(PLATFORM)
 
 
-def endpoint_of(directory: str, windows: bool = WINDOWS) -> str:
+def endpoint_of(directory: str, windows: bool = WINDOWS, uid: Optional[int] = None) -> str:
     """Where ArchX listens; the same rule as pluginEndpoint in src/desktop/plugin-mcp.ts."""
     if windows:
         return r"\\.\pipe\archx-mcp-" + hashlib.sha256(directory.lower().encode("utf-8")).hexdigest()[:24]
-    return os.path.join(directory, "plugin", "mcp.sock")
+    primary = os.path.join(directory, "plugin", "mcp.sock")
+    if len(primary.encode("utf-8")) <= 103:
+        return primary
+    effective_uid = uid if uid is not None else (os.getuid() if hasattr(os, "getuid") else 0)
+    digest = hashlib.sha256(directory.encode("utf-8")).hexdigest()[:24]
+    return f"/tmp/archx-mcp-{effective_uid}/{digest}.sock"
 
 
 class SocketChannel:
@@ -384,15 +389,19 @@ class Relay:
         return answer
 
     def pump(self, channel: Channel) -> None:
-        buffer = b""
+        buffer = bytearray()
         try:
             while True:
                 chunk = channel.read()
                 if not chunk:
                     break
-                buffer += chunk
-                while b"\n" in buffer:
-                    line, buffer = buffer.split(b"\n", 1)
+                buffer.extend(chunk)
+                while True:
+                    newline = buffer.find(b"\n")
+                    if newline < 0:
+                        break
+                    line = bytes(buffer[:newline])
+                    del buffer[:newline + 1]
                     if line.strip():
                         self.from_app(line)
         finally:
@@ -459,7 +468,118 @@ class Relay:
                 self._busy.release()
 
 
+def run_doctor(as_json: bool = False) -> int:
+    """Runs a live end-to-end diagnostic against the local ArchX plugin endpoint."""
+    directory = data_directory()
+    endpoint = endpoint_of(directory)
+    app = os.environ.get("ARCHX_APP")
+    report: dict = {
+        "ok": False,
+        "platform": sys.platform,
+        "python": sys.executable,
+        "app": app,
+        "data_directory": directory,
+        "endpoint": endpoint,
+        "endpoint_bytes": len(endpoint.encode("utf-8")),
+    }
+    relay = Relay(endpoint)
+    relay._initialize_params = {
+        "protocolVersion": "2025-11-25",
+        "capabilities": {},
+        "clientInfo": {"name": "archx-doctor", "version": "0.2.0"},
+    }
+    opened = relay.open()
+    problem = refusal(opened)
+    if problem is not None:
+        report["error"] = problem
+        _print_doctor(report, as_json)
+        return 1
+    assert isinstance(opened, dict)
+    result = opened.get("result") if isinstance(opened.get("result"), dict) else {}
+    report["server"] = result.get("serverInfo")
+    report["protocolVersion"] = result.get("protocolVersion")
+    report["capabilities"] = result.get("capabilities")
+
+    def call_rpc(rpc_id: str, method: str, params: dict) -> Optional[dict]:
+        slot = [threading.Event(), None]
+        with relay._state:
+            channel = relay._channel
+            if channel is None:
+                return None
+            relay._waiting[rpc_id] = slot
+        payload = json.dumps({"jsonrpc": "2.0", "id": rpc_id, "method": method, "params": params}, ensure_ascii=False).encode("utf-8") + b"\n"
+        try:
+            channel.write(payload)
+            slot[0].wait(ANSWER_TIMEOUT_S)
+        except OSError:
+            pass
+        finally:
+            with relay._state:
+                relay._waiting.pop(rpc_id, None)
+        return slot[1]
+
+    tools_resp = call_rpc("doctor-tools", "tools/list", {})
+    prompts_resp = call_rpc("doctor-prompts", "prompts/list", {})
+    resources_resp = call_rpc("doctor-resources", "resources/list", {})
+    status_resp = call_rpc("doctor-status", "tools/call", {"name": "archx_status", "arguments": {}})
+    with relay._state:
+        channel = relay._channel
+    if channel is not None:
+        relay.drop(channel)
+
+    tools = ((tools_resp or {}).get("result") or {}).get("tools") or []
+    prompts = ((prompts_resp or {}).get("result") or {}).get("prompts") or []
+    resources = ((resources_resp or {}).get("result") or {}).get("resources") or []
+    report["tools_count"] = len(tools)
+    report["prompts_count"] = len(prompts)
+    report["resources_count"] = len(resources)
+    status_content = ((status_resp or {}).get("result") or {}).get("content") or []
+    if status_content and isinstance(status_content[0], dict) and isinstance(status_content[0].get("text"), str):
+        try:
+            report["status"] = json.loads(status_content[0]["text"])
+        except ValueError:
+            report["status"] = status_content[0]["text"]
+    report["ok"] = len(tools) > 0 and isinstance(report.get("status"), dict)
+    _print_doctor(report, as_json)
+    return 0 if report["ok"] else 1
+
+
+def _print_doctor(report: dict, as_json: bool) -> None:
+    if as_json:
+        sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        sys.stdout.flush()
+        return
+    if not report.get("ok"):
+        prefix = "ArchX doctor FAILED" if ENGLISH else "ArchX-Diagnose FEHLGESCHLAGEN"
+        sys.stdout.write(f"{prefix}: {report.get('error', 'unknown error')}\n")
+        sys.stdout.write(f"  Endpoint: {report.get('endpoint')}\n")
+        sys.stdout.write(f"  App:      {report.get('app') or '-'}\n")
+        hint = "  Hint:     Open ArchX once, sign in, then re-run --doctor.\n" if ENGLISH else "  Hinweis:  Öffnen Sie ArchX einmal, melden Sie sich an und starten Sie --doctor erneut.\n"
+        sys.stdout.write(hint)
+        sys.stdout.flush()
+        return
+    status = report.get("status") or {}
+    server = report.get("server") or {}
+    header = "ArchX doctor OK" if ENGLISH else "ArchX-Diagnose OK"
+    licence = status.get("licence") or status.get("license") or status.get("lizenz") or "?"
+    topics = status.get("topics") or status.get("fachbereiche") or []
+    sys.stdout.write(f"{header}\n")
+    sys.stdout.write(f"  App:      {server.get('title') or 'ArchX'} {server.get('version') or '?'}\n")
+    sys.stdout.write(f"  Endpoint: {report.get('endpoint')} ({report.get('endpoint_bytes')} B)\n")
+    sys.stdout.write(f"  License:  {licence}\n" if ENGLISH else f"  Lizenz:   {licence}\n")
+    sys.stdout.write(f"  Tools:    {report.get('tools_count')} | Prompts: {report.get('prompts_count')} | Resources: {report.get('resources_count', 0)}\n")
+    sys.stdout.write(f"  Topics:   {', '.join(topics)}\n" if ENGLISH else f"  Bereiche: {', '.join(topics)}\n")
+    if status.get("live_cad"):
+        sys.stdout.write(f"  Live CAD: {', '.join(status['live_cad'])}\n")
+    accounts = status.get("accounts") or status.get("konten")
+    if accounts:
+        sys.stdout.write(f"  Accounts: {', '.join(accounts)}\n" if ENGLISH else f"  Konten:   {', '.join(accounts)}\n")
+    sys.stdout.flush()
+
+
 def main() -> None:
+    if "--doctor" in sys.argv[1:]:
+        sys.exit(run_doctor(as_json="--json" in sys.argv[1:]))
     relay = Relay(endpoint_of(data_directory()))
     threading.Thread(target=relay.close_when_idle, daemon=True).start()
     stdin = sys.stdin.buffer

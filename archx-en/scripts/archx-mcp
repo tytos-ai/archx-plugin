@@ -6,13 +6,17 @@ fail() { printf 'ArchX: %s\n' "$1" >&2; exit 1; }
 [ "$(uname -s)" = Darwin ] || fail 'The ArchX plugin runs on macOS and Windows.'
 app="${ARCHX_APP:-}"
 if [ -z "$app" ]; then
-  for candidate in /Applications/ArchX.app "${HOME:?}/Applications/ArchX.app"; do
+  for candidate in /Applications/ArchX.app "${HOME:?}/Applications/ArchX.app" /Applications/ArchiGPT.app "${HOME:?}/Applications/ArchiGPT.app"; do
     if [ -d "$candidate" ]; then app="$candidate"; break; fi
   done
+fi
+if [ -z "$app" ] && command -v mdfind >/dev/null 2>&1; then
+  found="$(mdfind 'kMDItemCFBundleIdentifier == "ch.archigpt.desktop"' 2>/dev/null | head -n 1 || true)"
+  if [ -n "$found" ] && [ -d "$found" ]; then app="$found"; fi
 fi
 [ -n "$app" ] || fail 'No installed ArchX app found. Install ArchX from architekten.frontierx.ch.'
 python="$app/Contents/Resources/document-runtime/python/bin/python3"
 [ -x "$python" ] || fail "The ArchX installation at $app is incomplete. Install ArchX again."
 export ARCHX_APP="$app"
 export ARCHX_PLUGIN_LANGUAGE=en
-exec "$python" -I -B -X utf8 "$(dirname "$0")/archx_mcp_relay.py"
+exec "$python" -I -B -X utf8 "$(dirname "$0")/archx_mcp_relay.py" "$@"

@@ -1,7 +1,7 @@
 {
   "name": "archx-en",
-  "version": "0.1.7",
-  "description": "The professional tools of the installed ArchX app for architectural practices in the United Kingdom and architecture firms in the United States: planning and code checks, feasibility and zoning, areas, costs, tenders and bids, contract and construction administration, site photos, drawing review, floor plans, CAD drawings and 3D models.",
+  "version": "0.2.0",
+  "description": "Full professional tools and live integrations of the installed ArchX app for architectural practices in the United Kingdom, United States and worldwide: planning and code checks, feasibility and zoning, areas, costs, tenders and bids, contract and construction administration, site photos, excavation, drawing review, floor plans, 2D/3D, live CAD (Archicad, Revit, Vectorworks, AutoCAD), local OCR/PDF, local audio transcription, office accounts, team skills and tender radar.",
   "author": {
     "name": "FrontierX",
     "url": "https://architekten.frontierx.ch"
@@ -12,6 +12,7 @@
     "architecture",
     "united-kingdom",
     "united-states",
+    "international",
     "permitted-development",
     "building-regulations",
     "feasibility",
@@ -22,14 +23,19 @@
     "bid-leveling",
     "contract-administration",
     "construction-administration",
-    "ifc"
+    "ifc",
+    "archicad",
+    "revit",
+    "vectorworks",
+    "autocad",
+    "ocr"
   ],
   "skills": "./skills/",
   "mcpServers": "./codex-mcp.json",
   "interface": {
     "displayName": "ArchX",
-    "shortDescription": "Planning, codes, costs, tenders and drawings",
-    "longDescription": "ArchX by FrontierX brings its professional tools to Codex, for practices in the United Kingdom and firms in the United States: permitted development, householder applications and Building Regulations or code and permit review, feasibility studies and zoning envelopes, area schedules, cost plans and quantities, schedules of works, tender reports and bid leveling, contract and construction administration, site photos, drawing review with consultants' drawings, floor plans, dimensioned CAD drawings and 3D models. The tools come live from the installed ArchX app, matching the office's country; every ArchX update applies here at once.",
+    "shortDescription": "Architectural tools, live CAD, planning, codes, tenders and drawings",
+    "longDescription": "ArchX by FrontierX brings the full capabilities of the installed ArchX desktop app straight into Codex — for practices in the United Kingdom, firms in the United States and international practices: permitted development, householder applications and Building Regulations or code and permit review, feasibility studies and zoning envelopes, area schedules, cost plans and quantities, schedules of works, tender reports and bid leveling, contract and construction administration, site photos, excavation, drawing review, floor plans, 2D CAD and 3D models, direct live CAD control (Archicad, Revit, Vectorworks, AutoCAD), local OCR and offline PDF conversion, local audio transcription for meeting minutes, connected office accounts, team skills and tender radar. Every tool is served live from ArchX; every app update applies here immediately.",
     "developerName": "FrontierX",
     "category": "Productivity",
     "capabilities": [
@@ -40,7 +46,8 @@
     "websiteURL": "https://architekten.frontierx.ch/archx/",
     "defaultPrompt": [
       "Check whether the rear extension in these drawings falls within permitted development.",
-      "Run a code and permit review for this project and list what to confirm with the AHJ."
+      "Run a code and permit review for this project and list what to confirm with the AHJ.",
+      "Check the status of my open Archicad model and list its rooms and key quantities."
     ],
     "composerIcon": "./assets/archx-small.svg",
     "logo": "./assets/archx.png",
