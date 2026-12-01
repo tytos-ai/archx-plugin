@@ -1,6 +1,6 @@
 {
   "name": "archx",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Alle Fachwerkzeuge und Live-Integrationen der installierten ArchX-App für Architekturbüros in der Schweiz, in Deutschland und in Österreich: Mengen aus Plänen und IFC, Offertvergleich bzw. Angebotsprüfung, GAEB, BKP/DIN 276, Nachweise, Machbarkeit, Planprüfung, Baustellenfotos, Aushub, 2D/3D, Live-CAD (Archicad, Revit, Vectorworks, AutoCAD), lokales OCR/PDF, lokale Audio-Transkription, Büro-Konten, Team-Skills und Radar.",
   "author": {
     "name": "FrontierX",

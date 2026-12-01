@@ -486,7 +486,7 @@ def run_doctor(as_json: bool = False) -> int:
     relay._initialize_params = {
         "protocolVersion": "2025-11-25",
         "capabilities": {},
-        "clientInfo": {"name": "archx-doctor", "version": "0.2.0"},
+        "clientInfo": {"name": "archx-doctor", "version": "0.2.1"},
     }
     opened = relay.open()
     problem = refusal(opened)
